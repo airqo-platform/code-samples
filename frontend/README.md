@@ -8,6 +8,29 @@ AirQo AI Platform [https://ai.airqo.net/](https://ai.airqo.net/).
  
 ## Features
 
+### CAMS global PM2.5 map style
+
+The `/map` **CAMS PM2.5** style displays the latest successfully published global
+analysis beneath station markers. Configure server-only `ADS_API_URL` and
+`ADS_API_KEY` in `.env.local`, accept the CAMS dataset licence in ADS, and run:
+
+```sh
+python scripts/update-cams-pm25.py
+```
+
+The refresh needs Python with `numpy`, `rasterio` (with GRIB support), and
+`Pillow`. It retrieves CAMS `particulate_matter_2.5um` with `type=analysis` and
+`leadtime_hour=0`, renders a Web Mercator PNG, and stores the image and valid
+time in `data/cams/`. Run it on a server schedule after each CAMS analysis is
+published. Failed refreshes retain the last successful image. The runtime
+serves `/api/cams/image` and `/api/cams/status` from that directory, so the
+directory must persist and be shared with the Next.js server. Serverless
+deployments need persistent shared storage before scheduled refreshes can work.
+The land mask in `scripts/assets/land-110m.geojson` comes from Natural Earth's
+public-domain 1:110m land dataset.
+
+The ADS API key never goes into a `NEXT_PUBLIC_*` variable or browser request.
+
 Billboards reuse browser-cached real readings and forecasts for 60 minutes per grid or cohort. The billboard map stays mounted between display cycles, reuses map readings cached for up to 60 minutes, and refreshes hourly. Manual map refresh still requests fresh data. This hourly policy applies to billboard views; other routes retain their existing cache policies.
 
 ### Embed a grid map on any website

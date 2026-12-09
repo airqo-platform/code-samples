@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css"
 import type React from "react"
 import { useEffect, useRef, useState, useMemo, useCallback } from "react"
 import ReactDOM from "react-dom/client"
-import { MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet"
+import { ImageOverlay, MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet"
 import Image from "next/image"
 import L from "leaflet"
 import type { PopupOptions } from "leaflet"
@@ -3146,12 +3146,24 @@ const LeafletMap: React.FC<{ siteIds?: string[]; visible?: boolean }> = ({ siteI
   const [currentStyle, setCurrentStyle] = useState<MapStyle>(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem("mapStyle")
-      if (stored && stored in MAPBOX_STYLES) return stored as MapStyle
+      if (stored && (stored in MAPBOX_STYLES || stored === "cams")) return stored as MapStyle
     }
     return "streets"
   })
 
   const [refreshToken, setRefreshToken] = useState(0)
+  const [camsAnalysisTime, setCamsAnalysisTime] = useState<string | null>(null)
+  useEffect(() => {
+    if (currentStyle !== "cams") return
+    let active = true
+    fetch("/api/cams/status", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((metadata) => {
+        if (active) setCamsAnalysisTime(typeof metadata?.validTime === "string" ? metadata.validTime : null)
+      })
+      .catch(() => { if (active) setCamsAnalysisTime(null) })
+    return () => { active = false }
+  }, [currentStyle, refreshToken])
   useEffect(() => {
     if (!siteIds) return
     const timer = setInterval(() => setRefreshToken(value => value + 1), 60 * 60 * 1000)
@@ -3181,8 +3193,9 @@ const LeafletMap: React.FC<{ siteIds?: string[]; visible?: boolean }> = ({ siteI
   }, [provider, providers])
 
   const handleStyleChange = useCallback((style: string) => {
-    const next = (style in MAPBOX_STYLES ? style : "streets") as MapStyle
+    const next = (style in MAPBOX_STYLES || style === "cams" ? style : "streets") as MapStyle
     setCurrentStyle(next)
+    if (next === "cams") setPollutant("pm2_5")
     if (typeof window !== "undefined") localStorage.setItem("mapStyle", next)
   }, [])
 
@@ -3604,6 +3617,15 @@ const LeafletMap: React.FC<{ siteIds?: string[]; visible?: boolean }> = ({ siteI
           zoomControl={false}
         >
           <TileLayer key={currentStyle} {...getMapTileConfig(currentStyle)} crossOrigin="anonymous" />
+          {currentStyle === "cams" && camsAnalysisTime && (
+            <ImageOverlay
+              url={`/api/cams/image?t=${encodeURIComponent(camsAnalysisTime)}`}
+              bounds={[[-85.05112878, -180], [85.05112878, 180]]}
+              opacity={0.72}
+              crossOrigin="anonymous"
+              attribution="PM2.5 analysis: Copernicus Atmosphere Monitoring Service (CAMS) / ECMWF"
+            />
+          )}
           <MapInstanceBridge
             onReady={(m) => {
               leafletMapRef.current = m
@@ -3632,12 +3654,23 @@ const LeafletMap: React.FC<{ siteIds?: string[]; visible?: boolean }> = ({ siteI
         </MapContainer>
       </div>
 
+      {currentStyle === "cams" && (
+        <div className="absolute bottom-3 left-1/2 z-[1100] -translate-x-1/2 rounded-md border border-border bg-card px-3 py-2 text-xs text-foreground shadow-sm">
+          {camsAnalysisTime ? (
+            <div>CAMS PM2.5 analysis · Acquired {new Date(camsAnalysisTime).toLocaleString()}</div>
+          ) : "CAMS PM2.5 analysis unavailable. Run the ADS data refresh."}
+        </div>
+      )}
+
       {/* Overlay controls (above panes) */}
       <MapOverlayControls
         currentStyle={currentStyle}
         onStyleChange={handleStyleChange}
         pollutant={pollutant}
-        onPollutantChange={setPollutant}
+        onPollutantChange={(next) => {
+          setPollutant(next)
+          if (next !== "pm2_5" && currentStyle === "cams") handleStyleChange("streets")
+        }}
         providers={providers}
         selectedProvider={provider}
         onProviderChange={setProvider}
