@@ -59,13 +59,8 @@ export function MapOverlayControls(props: MapOverlayControlsProps) {
   const [legendOpen, setLegendOpen] = useState(() =>
     typeof window !== "undefined" ? window.matchMedia("(min-width: 768px)").matches : false
   )
-  const [selectedStyle, setSelectedStyle] = useState(props.currentStyle)
   const layersRef = useRef<HTMLDivElement>(null)
   const legendRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    setSelectedStyle(props.currentStyle)
-  }, [props.currentStyle])
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 768px)")
@@ -90,16 +85,6 @@ export function MapOverlayControls(props: MapOverlayControlsProps) {
     }
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [layersOpen, legendOpen])
-
-  const handleApplyStyle = () => {
-    props.onStyleChange(selectedStyle)
-    setLayersOpen(false)
-  }
-
-  const handleCancelStyle = () => {
-    setSelectedStyle(props.currentStyle)
-    setLayersOpen(false)
-  }
 
   return (
     <>
@@ -161,7 +146,7 @@ export function MapOverlayControls(props: MapOverlayControlsProps) {
               <div
                 role="dialog"
                 aria-label="Map layers and style"
-                className="absolute right-0 top-14 z-[1100] w-72 rounded-lg border border-border bg-card p-4 shadow-lg"
+                className="absolute right-0 top-14 z-[1100] max-h-[calc(100svh-6rem)] w-[min(18rem,calc(100vw-1.5rem))] overflow-y-auto rounded-lg border border-border bg-card p-4 shadow-lg"
               >
                 <div className="mb-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -227,8 +212,8 @@ export function MapOverlayControls(props: MapOverlayControlsProps) {
                           type="radio"
                           name="map-style"
                           value={style.id}
-                          checked={selectedStyle === style.id}
-                          onChange={() => setSelectedStyle(style.id)}
+                          checked={props.currentStyle === style.id}
+                          onChange={() => props.onStyleChange(style.id)}
                           className="peer sr-only"
                         />
                         <div className="overflow-hidden rounded-md border-2 border-transparent peer-checked:border-primary">
@@ -250,22 +235,6 @@ export function MapOverlayControls(props: MapOverlayControlsProps) {
                   </div>
                 </fieldset>
 
-                <div className="mt-3 flex justify-end gap-2 border-t border-border pt-3">
-                  <button
-                    type="button"
-                    onClick={handleCancelStyle}
-                    className="rounded-md border border-border px-3 py-1.5 text-sm text-foreground hover:bg-accent"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleApplyStyle}
-                    className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                  >
-                    Apply Style
-                  </button>
-                </div>
               </div>
             )}
           </div>

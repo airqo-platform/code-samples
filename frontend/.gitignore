@@ -43,6 +43,7 @@ next-env.d.ts
 
 # Local admin account and site visibility store
 /data/admin-store.json
+/data/cams/
 
 # Dev server output log
 dev-server.log

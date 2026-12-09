@@ -7,7 +7,7 @@ export const MAPBOX_STYLES = {
   dark: "mapbox/dark-v11",
 } as const
 
-export type MapStyle = keyof typeof MAPBOX_STYLES
+export type MapStyle = keyof typeof MAPBOX_STYLES | "cams"
 
 export const MAP_ATTRIBUTION =
   '&copy; <a href="https://www.mapbox.com/about/maps/">Mapbox</a> &copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -35,7 +35,7 @@ export function getMapTileConfig(
   }
 
   return {
-    url: `https://api.mapbox.com/styles/v1/${MAPBOX_STYLES[style]}/tiles/{z}/{x}/{y}?access_token=${token}`,
+    url: `https://api.mapbox.com/styles/v1/${MAPBOX_STYLES[style === "cams" ? "light" : style]}/tiles/{z}/{x}/{y}?access_token=${token}`,
     attribution: MAP_ATTRIBUTION,
     tileSize: 512,
     zoomOffset: -1,
@@ -50,6 +50,12 @@ export type MapStyleOption = {
 }
 
 export const MAP_STYLE_OPTIONS: MapStyleOption[] = [
+  {
+    id: "cams",
+    label: "CAMS PM2.5",
+    previewUrl: "/images/map/light.webp",
+    description: "Latest global PM2.5 analysis",
+  },
   {
     id: "streets",
     label: "Streets",
